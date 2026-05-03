@@ -1,29 +1,25 @@
 const express = require('express');
-const cors = require('cors');
+const cors    = require('cors');
 require('dotenv').config();
 
 const app = express();
-
-// Middlewares
 app.use(cors());
 app.use(express.json());
 
-// Importar rutas
-const authRoutes      = require('./routes/auth');
-const usuariosRoutes  = require('./routes/usuarios');
+const authRoutes        = require('./routes/auth');
+const usuariosRoutes    = require('./routes/usuarios');
 const estudiantesRoutes = require('./routes/estudiantes');
+const incidenciasRoutes = require('./routes/incidencias');
 
-// Usar rutas
 app.use('/login',       authRoutes);
 app.use('/usuarios',    usuariosRoutes);
 app.use('/estudiantes', estudiantesRoutes);
+app.use('/incidencias', incidenciasRoutes);
 
-// Ruta de prueba
 app.get('/', (req, res) => {
-  res.json({ mensaje: '✅ Servidor School Insight funcionando correctamente' });
+  res.json({ mensaje: '✅ Servidor School Insight funcionando' });
 });
 
-// Iniciar servidor
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
