@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Iniciar sesión – School Insight</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<div id="login-page">
+  <div class="login-bg">
+    <div class="login-blob lb1"></div>
+    <div class="login-blob lb2"></div>
+    <div class="login-blob lb3"></div>
+  </div>
+
+  <!-- Left panel -->
+  <div class="login-left">
+    <a href="index.html" class="login-back-link">← Volver al inicio</a>
+    <div class="login-left-content">
+      <div class="login-left-logo">
+        <svg width="56" height="56" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="20" fill="rgba(255,255,255,0.15)"/>
+          <path d="M11 25 L15 15 L20 22 L25 12 L29 25" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <circle cx="29" cy="12" r="3" fill="#FFD600"/>
+        </svg>
+        <span>School<b>Insight</b></span>
+      </div>
+      <h2>Gestión escolar<br/>inteligente</h2>
+      <p>El sistema que te ayuda a registrar, analizar y actuar sobre el comportamiento y desempeño de tus estudiantes.</p>
+      <div class="login-left-features">
+        <div class="llf-item"><span class="llf-icon">📊</span><span>Dashboard con estadísticas en tiempo real</span></div>
+        <div class="llf-item"><span class="llf-icon">🔔</span><span>Notificaciones automáticas de alertas</span></div>
+        <div class="llf-item"><span class="llf-icon">📄</span><span>Reportes automáticos por estudiante o curso</span></div>
+        <div class="llf-item"><span class="llf-icon">🔍</span><span>Análisis de reincidencias conductuales</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right panel - Form -->
+  <div class="login-right">
+    <div class="login-container">
+      <div class="login-brand">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="20" fill="url(#llg)"/>
+          <path d="M11 25 L15 15 L20 22 L25 12 L29 25" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <circle cx="29" cy="12" r="3" fill="#FFD600"/>
+          <defs><linearGradient id="llg" x1="0" y1="0" x2="40" y2="40"><stop stop-color="#1565C0"/><stop offset="1" stop-color="#0D47A1"/></linearGradient></defs>
+        </svg>
+        <div><h2>School<span>Insight</span></h2><small>Plataforma de Gestión Escolar</small></div>
+      </div>
+
+      <h3 class="login-title">Bienvenido de vuelta 👋</h3>
+      <p class="login-sub">Ingresa con tus credenciales para acceder al sistema.</p>
+
+      <div id="login-error" class="login-error hidden">⚠️ Usuario o contraseña incorrectos</div>
+
+      <div class="form-group">
+        <label>Usuario</label>
+        <input type="text" id="login-user" placeholder="usuario@escuela.edu" autocomplete="username"/>
+      </div>
+      <div class="form-group">
+        <label>Contraseña</label>
+        <div style="position:relative">
+          <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" style="padding-right:44px"/>
+          <button onclick="togglePass()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--gray-500);font-size:1rem" id="pass-toggle">👁️</button>
+        </div>
+      </div>
+
+      <div class="login-demo-hint">
+        <strong>🎯 Usuarios de demo:</strong><br/>
+        <span class="demo-tag" onclick="fillDemo('admin','admin123')">admin / admin123</span>
+        <span class="demo-tag" onclick="fillDemo('docente','doc123')">docente / doc123</span>
+        <span class="demo-tag" onclick="fillDemo('orientador','ori123')">orientador / ori123</span>
+      </div>
+
+      <button class="btn-login" id="login-btn" onclick="doLogin()">
+        <span id="login-btn-text">Iniciar sesión</span>
+      </button>
+      <a href="index.html" class="btn-back">← Volver al inicio</a>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+DB.init();
+
+// Auto-fill demo if ?demo=1
+const params = new URLSearchParams(window.location.search);
+if (params.get('demo') === '1') { fillDemo('admin','admin123'); }
+
+function fillDemo(u, p) {
+  document.getElementById('login-user').value = u;
+  document.getElementById('login-pass').value = p;
+}
+
+function togglePass() {
+  const inp = document.getElementById('login-pass');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function doLogin() {
+  const username = document.getElementById('login-user').value.trim();
+  const password = document.getElementById('login-pass').value.trim();
+  const errEl    = document.getElementById('login-error');
+  const btn      = document.getElementById('login-btn');
+  const btnTxt   = document.getElementById('login-btn-text');
+
+  if (!username || !password) {
+    errEl.textContent = '⚠️ Por favor completa todos los campos.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  btnTxt.textContent = 'Verificando...';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    const user = DB.login(username, password);
+    if (user) {
+      errEl.classList.add('hidden');
+      DB.setSession(user);
+      btnTxt.textContent = '✓ Acceso concedido';
+      btn.style.background = 'linear-gradient(135deg,#2E7D32,#43A047)';
+      setTimeout(() => { window.location.href = 'dashboard.html'; }, 600);
+    } else {
+      errEl.textContent = '⚠️ Usuario o contraseña incorrectos.';
+      errEl.classList.remove('hidden');
+      btnTxt.textContent = 'Iniciar sesión';
+      btn.disabled = false;
+    }
+  }, 500);
+}
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>

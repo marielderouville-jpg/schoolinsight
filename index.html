@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School Insight – Plataforma Educativa Inteligente</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="landing-body">
+
+<!-- NAV -->
+<nav class="nav" id="main-nav">
+  <a href="index.html" class="nav-logo">
+    <svg width="38" height="38" viewBox="0 0 40 40" fill="none">
+      <circle cx="20" cy="20" r="20" fill="url(#navLg)"/>
+      <path d="M11 25 L15 15 L20 22 L25 12 L29 25" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="29" cy="12" r="3" fill="#FFD600"/>
+      <path d="M11 28 H29" stroke="rgba(255,255,255,0.35)" stroke-width="1.5" stroke-linecap="round"/>
+      <defs><linearGradient id="navLg" x1="0" y1="0" x2="40" y2="40"><stop stop-color="#1565C0"/><stop offset="1" stop-color="#0D47A1"/></linearGradient></defs>
+    </svg>
+    <span class="logo-text">School<span class="logo-accent">Insight</span></span>
+  </a>
+  <ul class="nav-links" id="nav-links">
+    <li><a href="#features">Características</a></li>
+    <li><a href="#modules">Módulos</a></li>
+    <li><a href="#beneficios">Beneficios</a></li>
+    <li><a href="#contacto">Contacto</a></li>
+  </ul>
+  <div class="nav-actions">
+    <a href="login.html" class="btn-ghost">Iniciar sesión</a>
+    <a href="login.html" class="btn-primary">Comenzar gratis →</a>
+  </div>
+  <button class="nav-hamburger" onclick="toggleMobileMenu()"><span></span><span></span><span></span></button>
+</nav>
+
+<div class="mobile-menu hidden" id="mobile-menu">
+  <a href="#features" onclick="closeMobileMenu()">Características</a>
+  <a href="#modules" onclick="closeMobileMenu()">Módulos</a>
+  <a href="#beneficios" onclick="closeMobileMenu()">Beneficios</a>
+  <a href="login.html">Iniciar sesión</a>
+  <a href="login.html" class="mobile-cta">Comenzar gratis →</a>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-shapes">
+    <div class="shape shape-1"></div><div class="shape shape-2"></div>
+    <div class="shape shape-3"></div><div class="shape shape-4"></div><div class="shape shape-5"></div>
+  </div>
+  <div class="hero-content">
+    <div class="hero-badge"><span class="badge-dot"></span>✦ Plataforma Educativa Inteligente</div>
+    <h1 class="hero-title">Transforma el<br/><span class="hero-highlight">Seguimiento</span><br/>Estudiantil</h1>
+    <p class="hero-subtitle">Registra, analiza y actúa sobre el comportamiento y desempeño académico. Detecta reincidencias, genera reportes automáticos y toma decisiones informadas.</p>
+    <div class="hero-cta">
+      <a href="login.html" class="btn-hero-primary">
+        <span>Acceder al sistema</span>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 10H16M11 5l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a href="login.html?demo=1" class="btn-hero-ghost">Ver demo gratis</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-num">+2.4K</span><span class="stat-label">Estudiantes</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><span class="stat-num">98%</span><span class="stat-label">Satisfacción</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><span class="stat-num">+120</span><span class="stat-label">Instituciones</span></div>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="dashboard-preview">
+      <div class="preview-header">
+        <div class="preview-dots"><span></span><span></span><span></span></div>
+        <span class="preview-title">Dashboard – School Insight</span>
+        <div class="preview-live"><span class="live-dot"></span>En vivo</div>
+      </div>
+      <div class="preview-cards">
+        <div class="preview-card blue"><div class="pc-icon">📊</div><div class="pc-val">142</div><div class="pc-lbl">Incidencias</div></div>
+        <div class="preview-card yellow"><div class="pc-icon">👥</div><div class="pc-val">318</div><div class="pc-lbl">Estudiantes</div></div>
+        <div class="preview-card green"><div class="pc-icon">📈</div><div class="pc-val">87%</div><div class="pc-lbl">Mejoría</div></div>
+        <div class="preview-card red"><div class="pc-icon">⚠️</div><div class="pc-val">12</div><div class="pc-lbl">Alertas</div></div>
+      </div>
+      <div class="preview-chart-area"><canvas id="heroChart" height="75"></canvas></div>
+      <div class="preview-notif">
+        <div class="pn-icon">🔔</div>
+        <div class="pn-text"><strong>Nueva alerta</strong> – Ana García: 5 incidencias este mes</div>
+        <div class="pn-badge-crit">Crítico</div>
+      </div>
+      <div class="preview-list">
+        <div class="preview-list-item"><div class="pli-avatar" style="background:#1565C0">AG</div><div class="pli-info"><span>Ana García</span><small>5 incidencias · Reincidente</small></div><div class="pli-badge warn">Alerta</div></div>
+        <div class="preview-list-item"><div class="pli-avatar" style="background:#2E7D32">CR</div><div class="pli-info"><span>Carlos Ruiz</span><small>1 incidencia</small></div><div class="pli-badge ok">Normal</div></div>
+      </div>
+    </div>
+    <div class="floating-badge fb1">🎯 Análisis automático</div>
+    <div class="floating-badge fb2">🔔 Alertas en tiempo real</div>
+    <div class="floating-badge fb3">📊 Reportes PDF</div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <div class="section-label">¿Por qué School Insight?</div>
+  <h2 class="section-title">Todo lo que tu escuela necesita<br/><span>en un solo sistema</span></h2>
+  <p class="section-desc">Diseñado para instituciones educativas que buscan mejorar el seguimiento conductual y académico de sus estudiantes.</p>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="fc-icon" style="background:linear-gradient(135deg,#1565C0,#1976D2)">📋</div>
+      <h3>Registro Inteligente</h3>
+      <p>Registra incidencias conductuales y académicas en segundos con clasificación automática por gravedad: leve, moderada y grave.</p>
+    </div>
+    <div class="feature-card featured">
+      <div class="fc-icon" style="background:linear-gradient(135deg,#F9A825,#FFD600)">📊</div>
+      <h3>Estadísticas en Tiempo Real</h3>
+      <p>Visualiza tendencias, patrones de comportamiento y análisis estadísticos con gráficas interactivas actualizadas al instante.</p>
+      <div class="fc-badge">⭐ Popular</div>
+    </div>
+    <div class="feature-card">
+      <div class="fc-icon" style="background:linear-gradient(135deg,#2E7D32,#43A047)">🔔</div>
+      <h3>Notificaciones Automáticas</h3>
+      <p>Alertas inmediatas cuando un estudiante registra incidencias graves, muestra reincidencias o supera umbrales críticos.</p>
+    </div>
+    <div class="feature-card">
+      <div class="fc-icon" style="background:linear-gradient(135deg,#C62828,#E53935)">🛡️</div>
+      <h3>Control por Roles</h3>
+      <p>Administrador, docente y orientador con permisos diferenciados para una gestión segura y eficiente de la información.</p>
+    </div>
+    <div class="feature-card">
+      <div class="fc-icon" style="background:linear-gradient(135deg,#00838F,#00ACC1)">📄</div>
+      <h3>Reportes Automáticos</h3>
+      <p>Genera reportes por estudiante o por curso/sección con historial completo, frecuencias y análisis de comportamiento.</p>
+    </div>
+    <div class="feature-card">
+      <div class="fc-icon" style="background:linear-gradient(135deg,#6A1B9A,#8E24AA)">📱</div>
+      <h3>100% Responsive</h3>
+      <p>Accede desde computadora, tablet o celular con la misma experiencia fluida e intuitiva en cualquier dispositivo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- NOTIFICACIONES HIGHLIGHT -->
+<section class="notif-highlight">
+  <div class="nh-inner">
+    <div class="nh-content">
+      <div class="section-label light">Sistema de Notificaciones</div>
+      <h2 class="section-title light">Nunca pierdas una<br/><span>alerta importante</span></h2>
+      <p style="color:rgba(255,255,255,0.8);font-size:1rem;line-height:1.7;margin-bottom:32px">School Insight detecta automáticamente situaciones que requieren atención y notifica de forma clara y oportuna a los responsables.</p>
+      <div class="nh-alerts-list">
+        <div class="nh-alert-item red"><div class="nha-icon">🔴</div><div><strong>Incidencia grave registrada</strong><p>Alerta inmediata cuando se registra una incidencia de gravedad alta.</p></div></div>
+        <div class="nh-alert-item orange"><div class="nha-icon">🟡</div><div><strong>Reincidencia detectada (≥3)</strong><p>Notificación automática con recomendación de seguimiento y orientación.</p></div></div>
+        <div class="nh-alert-item blue"><div class="nha-icon">🔵</div><div><strong>Situación crítica (≥5)</strong><p>Alerta de intervención urgente cuando el estudiante supera umbrales críticos.</p></div></div>
+      </div>
+    </div>
+    <div class="nh-visual">
+      <div class="notif-panel">
+        <div class="np-header"><span>🔔 Centro de Notificaciones</span><span class="np-count">3 nuevas</span></div>
+        <div class="np-item critical"><div class="npi-icon">🔴</div><div class="npi-body"><strong>Incidencia Grave – Pedro M.</strong><span>Pelea durante el recreo · 9°A</span><small>Hace 5 minutos</small></div></div>
+        <div class="np-item warning"><div class="npi-icon">⚠️</div><div class="npi-body"><strong>Reincidencia – Ana García</strong><span>5 incidencias este mes · Intervención recomendada</span><small>Hace 1 hora</small></div></div>
+        <div class="np-item warning"><div class="npi-icon">⚠️</div><div class="npi-body"><strong>Reincidencia – Luis S.</strong><span>3 incidencias · Seguimiento sugerido</span><small>Hace 2 horas</small></div></div>
+        <div class="np-item info"><div class="npi-icon">📄</div><div class="npi-body"><strong>Reporte generado</strong><span>Reporte mensual de 9°B listo</span><small>Hace 3 horas</small></div></div>
+        <a href="login.html" class="np-footer">Ver todas las notificaciones →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MODULES -->
+<section class="modules" id="modules">
+  <div class="modules-inner">
+    <div class="modules-text">
+      <div class="section-label light">Módulos del sistema</div>
+      <h2 class="section-title light">Diseñado para<br/><span>el aula real</span></h2>
+      <p class="modules-desc">Cada módulo fue pensado para simplificar el trabajo diario de docentes, orientadores y administradores escolares.</p>
+      <div class="modules-list">
+        <div class="module-item active-module" onclick="showModule(0)"><div class="mi-dot" style="background:#FFD600"></div><span>Gestión de Estudiantes</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8H12M8 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="module-item" onclick="showModule(1)"><div class="mi-dot" style="background:#4CAF50"></div><span>Registro de Incidencias</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8H12M8 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="module-item" onclick="showModule(2)"><div class="mi-dot" style="background:#EF5350"></div><span>Reportes Automáticos</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8H12M8 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="module-item" onclick="showModule(3)"><div class="mi-dot" style="background:#42A5F5"></div><span>Panel Administrativo</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8H12M8 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </div>
+    </div>
+    <div class="modules-visual">
+      <div class="ms-card active" id="ms-0">
+        <div class="ms-header">👥 Estudiantes</div>
+        <div class="ms-body">
+          <div class="ms-search">🔍 Buscar por nombre o matrícula...</div>
+          <div class="ms-row"><div class="ms-av blue">LS</div><div><b>Luis Sánchez</b><br/><small>9°A · Mat: 2024-031</small></div><div class="ms-tag">Ver</div></div>
+          <div class="ms-row"><div class="ms-av green">MP</div><div><b>María Pérez</b><br/><small>8°B · Mat: 2024-045</small></div><div class="ms-tag">Ver</div></div>
+          <div class="ms-row"><div class="ms-av yellow">JR</div><div><b>José Rodríguez</b><br/><small>10°A · Mat: 2024-012</small></div><div class="ms-tag">Ver</div></div>
+        </div>
+      </div>
+      <div class="ms-card" id="ms-1">
+        <div class="ms-header">📝 Nueva Incidencia</div>
+        <div class="ms-body">
+          <div class="ms-field"><label>Estudiante</label><div class="ms-select">Luis Sánchez ▾</div></div>
+          <div class="ms-field"><label>Tipo</label><div class="ms-select">Indisciplina ▾</div></div>
+          <div class="ms-field"><label>Gravedad</label><div class="ms-chips"><span class="chip ok">Leve</span><span class="chip warn active-chip">Moderada</span><span class="chip err">Grave</span></div></div>
+          <div class="ms-btn">✓ Guardar Incidencia</div>
+        </div>
+      </div>
+      <div class="ms-card" id="ms-2">
+        <div class="ms-header">📊 Tipos de Reportes</div>
+        <div class="ms-body">
+          <div class="ms-report-opt"><div class="mro-icon">👤</div><div><b>Reporte por Estudiante</b><br/><small>Historial, frecuencia y observaciones</small></div></div>
+          <div class="ms-report-opt green-opt"><div class="mro-icon">🏫</div><div><b>Reporte por Curso/Sección</b><br/><small>Incidencias, tipos y ranking</small></div></div>
+          <div class="ms-stats-row">
+            <div class="ms-stat-box blue"><b>24</b><small>Conductual</small></div>
+            <div class="ms-stat-box red"><b>18</b><small>Académica</small></div>
+            <div class="ms-stat-box green"><b>6</b><small>Alertas</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="ms-card" id="ms-3">
+        <div class="ms-header">⚙️ Administración</div>
+        <div class="ms-body">
+          <div class="ms-row"><div class="ms-av blue">A</div><div><b>Admin General</b><br/><small>Administrador</small></div><div class="ms-tag green-tag">Activo</div></div>
+          <div class="ms-row"><div class="ms-av yellow">D</div><div><b>Prof. Torres</b><br/><small>Docente</small></div><div class="ms-tag green-tag">Activo</div></div>
+          <div class="ms-row"><div class="ms-av green">O</div><div><b>Lic. Méndez</b><br/><small>Orientador</small></div><div class="ms-tag green-tag">Activo</div></div>
+          <div class="ms-btn">+ Agregar Usuario</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BENEFICIOS -->
+<section class="beneficios" id="beneficios">
+  <div class="section-label">Para toda la comunidad educativa</div>
+  <h2 class="section-title">Beneficios reales<br/><span>para tu institución</span></h2>
+  <div class="beneficios-grid">
+    <div class="ben-card"><div class="ben-avatar" style="background:linear-gradient(135deg,#1565C0,#42A5F5)">👩‍🏫</div><h3>Para Docentes</h3><ul><li>✓ Registra incidencias en segundos</li><li>✓ Accede al historial de estudiantes</li><li>✓ Genera reportes de tu curso</li><li>✓ Interfaz rápida desde el celular</li></ul></div>
+    <div class="ben-card highlight-card"><div class="ben-avatar" style="background:linear-gradient(135deg,#F9A825,#FFD600)">🏫</div><h3>Para la Institución</h3><ul><li>✓ Visibilidad total del comportamiento</li><li>✓ Datos para decisiones estratégicas</li><li>✓ Reducción de problemas conductuales</li><li>✓ Evidencia documentada para familias</li></ul><div class="ben-badge">⭐ Impacto total</div></div>
+    <div class="ben-card"><div class="ben-avatar" style="background:linear-gradient(135deg,#2E7D32,#66BB6A)">🧠</div><h3>Para Orientadores</h3><ul><li>✓ Detecta estudiantes en riesgo automáticamente</li><li>✓ Analiza tendencias de comportamiento</li><li>✓ Reportes conductuales detallados</li><li>✓ Seguimiento personalizado</li></ul></div>
+  </div>
+</section>
+
+<!-- FOOTER CTA -->
+<section class="footer-cta" id="contacto">
+  <div class="fcta-blob"></div>
+  <div class="fcta-content">
+    <div class="fcta-badge">🚀 Comienza hoy</div>
+    <h2>¿Listo para transformar tu escuela?</h2>
+    <p>Únete a más de 120 instituciones que ya usan School Insight para mejorar el seguimiento y bienestar estudiantil.</p>
+    <div class="fcta-actions">
+      <a href="login.html" class="btn-hero-primary"><span>Comenzar ahora – Es gratis</span><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 10H16M11 5l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a href="login.html?demo=1" class="btn-hero-ghost">Ver demo</a>
+    </div>
+    <div class="fcta-guarantee">🔒 Sin tarjeta de crédito · Datos seguros · Cancela cuando quieras</div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="footer-brand">
+    <svg width="28" height="28" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="20" fill="#1565C0"/><path d="M11 25 L15 15 L20 22 L25 12 L29 25" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="29" cy="12" r="3" fill="#FFD600"/></svg>
+    <div><span class="footer-logo-text">School<b>Insight</b></span><p>Plataforma de Gestión Escolar Inteligente</p></div>
+  </div>
+  <div class="footer-links">
+    <a href="#features">Características</a>
+    <a href="#modules">Módulos</a>
+    <a href="#beneficios">Beneficios</a>
+    <a href="login.html">Acceder</a>
+  </div>
+  <p class="footer-copy">© 2025 School Insight. Todos los derechos reservados.</p>
+</footer>
+
+<script>
+window.addEventListener('scroll', () => {
+  document.getElementById('main-nav').classList.toggle('scrolled', window.scrollY > 30);
+});
+function toggleMobileMenu() { document.getElementById('mobile-menu').classList.toggle('hidden'); }
+function closeMobileMenu() { document.getElementById('mobile-menu').classList.add('hidden'); }
+function showModule(idx) {
+  document.querySelectorAll('.ms-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('ms-' + idx).classList.add('active');
+  document.querySelectorAll('.module-item').forEach((el, i) => el.classList.toggle('active-module', i === idx));
+}
+window.addEventListener('load', () => {
+  const ctx = document.getElementById('heroChart');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['Ago','Sep','Oct','Nov','Dic','Ene','Feb'],
+      datasets: [
+        { data:[6,10,8,16,20,14,11], borderColor:'#1565C0', backgroundColor:'rgba(21,101,192,0.12)', borderWidth:2.5, fill:true, tension:0.45, pointRadius:3 },
+        { data:[4,6,5,9,11,8,7],     borderColor:'#43A047', backgroundColor:'rgba(67,160,71,0.07)',   borderWidth:2, fill:true, tension:0.45, pointRadius:2 }
+      ]
+    },
+    options:{ plugins:{legend:{display:false}}, scales:{x:{display:false},y:{display:false}}, animation:{duration:1400} }
+  });
+});
+// auto-demo redirect
+const p = new URLSearchParams(window.location.search);
+if (p.get('demo')) window.location.href='login.html?demo=1';
+</script>
+</body>
+</html>
