@@ -37,7 +37,7 @@ function bootApp() {
   }
 
   updateBadges();
-  renderDashboard();
+  renderDashboardBackend();
 }
 
 function doLogout() {
@@ -59,7 +59,7 @@ function showSection(name, el) {
   document.getElementById('sidebar-overlay').classList.remove('active');
   destroyAllCharts();
   hideSearchResults();
-  const map = { dashboard:'renderDashboard', students:'renderStudents', incidents:'renderIncidents', reports:'renderReports', recurrence:'renderRecurrence', notifications:'renderNotifications', users:'renderUsers' };
+  const map = { dashboard:'renderDashboardBackend', students:'renderStudents', incidents:'renderIncidents', reports:'renderReports', recurrence:'renderRecurrence', notifications:'renderNotifications', users:'renderUsers' };
   if (map[name]) window[map[name]]();
 }
 
@@ -503,7 +503,7 @@ function renderIncidents(fcat='', fsev='', fq='') {
               <td>${formatDate(inc.date)}</td>
               <td><div class="table-actions">
                 <button class="tbl-btn view" onclick="openIncidentDetail(${inc.id})">Ver</button>
-                ${currentUser.role==='admin'?`<button class="tbl-btn delete" onclick="deleteIncident(${inc.id})">Eliminar</button>`:''}
+                ${['admin','administrador'].includes(currentUser.role)?`<button class="tbl-btn edit" onclick="openEditIncident(${inc.id})">Editar</button><button class="tbl-btn delete" onclick="deleteIncident(${inc.id})">Eliminar</button>`:''}
               </div></td>
             </tr>`;
           }).join('')}
@@ -602,6 +602,45 @@ function openIncidentDetail(id) {
 function deleteIncident(id) {
   if(!confirm('¿Eliminar esta incidencia?'))return;
   DB.delete(DB.KEYS.INCIDENTS,id); showToast('Incidencia eliminada','success'); updateBadges(); renderIncidents();
+}
+function openEditIncident(id) {
+  const inc = DB.getById(DB.KEYS.INCIDENTS, id);
+  if (!inc) return;
+  openModal('Editar Incidencia', `
+    <div class="form-group">
+      <label>Gravedad *</label>
+      <select id="edit-severity">
+        <option value="leve" ${inc.severity==='leve'?'selected':''}>🟢 Leve</option>
+        <option value="moderada" ${inc.severity==='moderada'?'selected':''}>🟡 Moderada</option>
+        <option value="grave" ${inc.severity==='grave'?'selected':''}>🔴 Grave</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Descripción *</label>
+      <textarea id="edit-desc" rows="3">${inc.description}</textarea>
+    </div>
+    <div class="form-group">
+      <label>Fecha *</label>
+      <input type="date" id="edit-date" value="${inc.date}"/>
+    </div>
+    <div class="form-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-submit" onclick="saveEditIncident(${id})">Guardar cambios</button>
+    </div>
+  `);
+}
+
+function saveEditIncident(id) {
+  const inc = DB.getById(DB.KEYS.INCIDENTS, id);
+  if (!inc) return;
+  inc.severity    = document.getElementById('edit-severity').value;
+  inc.description = document.getElementById('edit-desc').value.trim();
+  inc.date        = document.getElementById('edit-date').value;
+  if (!inc.description || !inc.date) { showToast('Completa todos los campos', 'error'); return; }
+  DB.save(DB.KEYS.INCIDENTS, inc);
+  closeModal();
+  showToast('Incidencia actualizada ✓', 'success');
+  renderIncidents();
 }
 
 // ════════════════════
@@ -1038,7 +1077,10 @@ function showToast(msg,type='') {
   t.className=`toast ${type}`;
   t.innerHTML=`<span>${type==='success'?'✓':type==='error'?'✕':type==='warning'?'⚠':'ℹ'}</span> ${msg}`;
   container.appendChild(t);
-  setTimeout(()=>{t.style.animation='slideOut 0.3s ease forwards';setTimeout(()=>t.remove(),300);},3500);
+ setTimeout(()=>{t.style.animation='slideOut 0.3s ease forwards';setTimeout(()=>t.remove(),300);},3500);
+}
+
+// ── INCIDENCIAS DESDE BACKEND REAL ──
 
   // ── INCIDENCIAS DESDE BACKEND REAL ──
 async function renderIncidenciasBackend() {
@@ -1087,6 +1129,7 @@ async function renderIncidenciasBackend() {
               <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${inc.descripcion}</td>
               <td>${formatDate(inc.fecha)}</td>
               <td><div class="table-actions">
+                <button class="tbl-btn edit" onclick="editarIncidenciaBackend(${inc.id_incidencia})">Editar</button>
                 <button class="tbl-btn delete" onclick="eliminarIncidenciaBackend(${inc.id_incidencia})">Eliminar</button>
               </div></td>
             </tr>`).join('')}
@@ -1109,4 +1152,250 @@ async function eliminarIncidenciaBackend(id) {
     showToast('Error al eliminar', 'error');
   }
 }
+async function editarIncidenciaBackend(id) {
+  openModal('Editar Incidencia', `
+    <div class="form-group">
+      <label>Gravedad *</label>
+      <select id="edit-severity">
+        <option value="leve">🟢 Leve</option>
+        <option value="moderada">🟡 Moderada</option>
+        <option value="grave">🔴 Grave</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Descripción *</label>
+      <textarea id="edit-desc" rows="3" placeholder="Descripción de la incidencia..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Fecha *</label>
+      <input type="date" id="edit-date" value="${todayStr()}"/>
+    </div>
+    <div class="form-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-submit" onclick="guardarEdicionBackend(${id})">Guardar cambios</button>
+    </div>
+  `);
 }
+
+async function guardarEdicionBackend(id) {
+  const gravedad    = document.getElementById('edit-severity').value;
+  const descripcion = document.getElementById('edit-desc').value.trim();
+  const fecha       = document.getElementById('edit-date').value;
+
+  if (!descripcion || !fecha) {
+    showToast('Completa todos los campos', 'error');
+    return;
+  }
+
+  const res = await apiUpdateIncidencia(id, { id_tipo: 1, descripcion, gravedad, fecha });
+
+  if (res.mensaje) {
+    closeModal();
+    showToast('Incidencia actualizada ✓', 'success');
+    renderIncidenciasBackend();
+  } else {
+    showToast('Error al actualizar: ' + (res.error || ''), 'error');
+  }
+}
+// ── DASHBOARD CON DATOS REALES DEL BACKEND ──
+async function renderDashboardBackend() {
+  const container = document.getElementById('section-dashboard');
+  container.innerHTML = `<div style="padding:40px;text-align:center;color:var(--gray-500)">⏳ Cargando estadísticas...</div>`;
+
+  try {
+    const stats = await apiGetEstadisticas();
+    window._lastStats = stats;
+
+    container.innerHTML = `
+      <div class="dash-welcome" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
+        <div>
+          <h2>Buenos días, ${currentUser.nombre || currentUser.name} 👋</h2>
+          <p>Aquí tienes el resumen real de actividad escolar del sistema.</p>
+        </div>
+        <button class="btn-action primary" onclick="exportarReportePDF()">📄 Exportar Reporte PDF</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="sc-icon">📋</div>
+          <div class="sc-value">${stats.totales.total_incidencias}</div>
+          <div class="sc-label">Total Incidencias</div>
+        </div>
+        <div class="stat-card red">
+          <div class="sc-icon">🔴</div>
+          <div class="sc-value">${stats.totales.graves}</div>
+          <div class="sc-label">Incidencias Graves</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="sc-icon">🟡</div>
+          <div class="sc-value">${stats.totales.moderadas}</div>
+          <div class="sc-label">Moderadas</div>
+        </div>
+        <div class="stat-card green">
+          <div class="sc-icon">🟢</div>
+          <div class="sc-value">${stats.totales.leves}</div>
+          <div class="sc-label">Leves</div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>📊 Incidencias por Tipo</h3>
+          <div style="height:250px"><canvas id="chartTipo"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>🍩 Incidencias por Gravedad</h3>
+          <div style="height:250px"><canvas id="chartGravedad"></canvas></div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>📅 Incidencias por Mes</h3>
+          <div style="height:250px"><canvas id="chartMes"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>🏆 Top Estudiantes con más Incidencias</h3>
+          <div style="height:250px"><canvas id="chartTop"></canvas></div>
+        </div>
+      </div>
+    `;
+
+    // Gráfica por tipo
+    new Chart(document.getElementById('chartTipo'), {
+      type: 'bar',
+      data: {
+        labels: stats.porTipo.map(d => d.tipo),
+        datasets: [{
+          data: stats.porTipo.map(d => d.total),
+          backgroundColor: ['#1565C0','#1976D2','#E53935','#F9A825','#43A047','#00ACC1','#8E24AA','#E53935'],
+          borderRadius: 6, borderWidth: 0
+        }]
+      },
+      options: { plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}, responsive:true, maintainAspectRatio:false }
+    });
+
+    // Gráfica por gravedad
+    new Chart(document.getElementById('chartGravedad'), {
+      type: 'doughnut',
+      data: {
+        labels: stats.porGravedad.map(d => d.gravedad),
+        datasets: [{
+          data: stats.porGravedad.map(d => d.total),
+          backgroundColor: ['#43A047','#F9A825','#E53935'],
+          borderWidth: 0
+        }]
+      },
+      options: { plugins:{legend:{position:'bottom'}}, responsive:true, maintainAspectRatio:false, cutout:'65%' }
+    });
+
+    // Gráfica por mes
+    new Chart(document.getElementById('chartMes'), {
+      type: 'line',
+      data: {
+        labels: stats.porMes.map(d => d.nombre_mes),
+        datasets: [{
+          label: 'Incidencias',
+          data: stats.porMes.map(d => d.total),
+          borderColor: '#1565C0',
+          backgroundColor: 'rgba(21,101,192,0.1)',
+          borderWidth: 2.5, fill: true, tension: 0.4, pointRadius: 4
+        }]
+      },
+      options: { plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}, responsive:true, maintainAspectRatio:false }
+    });
+
+    // Gráfica top estudiantes
+    new Chart(document.getElementById('chartTop'), {
+      type: 'bar',
+      data: {
+        labels: stats.topEstudiantes.map(d => d.estudiante),
+        datasets: [{
+          data: stats.topEstudiantes.map(d => d.total),
+          backgroundColor: ['#E53935','#F9A825','#1565C0','#43A047','#8E24AA'],
+          borderRadius: 6, borderWidth: 0
+        }]
+      },
+      options: { indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true}}, responsive:true, maintainAspectRatio:false }
+    });
+
+  } catch (err) {
+    container.innerHTML = `<div class="empty-state"><div class="es-icon">❌</div><h4>Error al cargar estadísticas</h4><p>${err.message}</p></div>`;
+  }
+}
+// ── EXPORTAR REPORTE PDF ──
+function exportarReportePDF() {
+  const stats = window._lastStats;
+  if (!stats) { showToast('Primero carga el dashboard', 'error'); return; }
+
+  const win = window.open('', '_blank', 'width=900,height=700');
+  win.document.write(`<!DOCTYPE html><html><head>
+    <title>Reporte School Insight</title>
+    <style>
+      body { font-family: Arial, sans-serif; padding: 40px; color: #212121; }
+      h1 { color: #1565C0; border-bottom: 3px solid #1565C0; padding-bottom: 10px; }
+      h2 { color: #1565C0; margin-top: 30px; }
+      .stats { display: flex; gap: 20px; margin: 20px 0; }
+      .stat-box { flex: 1; padding: 20px; border-radius: 10px; text-align: center; }
+      .stat-box strong { display: block; font-size: 2.5rem; font-weight: 800; }
+      .blue { background: #E3F2FD; color: #1565C0; }
+      .red { background: #FFEBEE; color: #C62828; }
+      .yellow { background: #FFFDE7; color: #F9A825; }
+      .green { background: #E8F5E9; color: #2E7D32; }
+      table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+      th { background: #1565C0; color: #fff; padding: 10px; text-align: left; }
+      td { padding: 9px 10px; border-bottom: 1px solid #eee; }
+      tr:hover td { background: #f5f5f5; }
+      .footer { margin-top: 40px; color: #999; font-size: 12px; border-top: 1px solid #eee; padding-top: 16px; text-align: center; }
+    </style>
+  </head><body>
+    <h1>📊 Reporte General – School Insight</h1>
+    <p><strong>Fecha de generación:</strong> ${new Date().toLocaleDateString('es-DO', {day:'2-digit', month:'long', year:'numeric'})}</p>
+    <p><strong>Generado por:</strong> ${currentUser.nombre || currentUser.name}</p>
+
+    <h2>Resumen General</h2>
+    <div class="stats">
+      <div class="stat-box blue"><strong>${stats.totales.total_incidencias}</strong>Total Incidencias</div>
+      <div class="stat-box red"><strong>${stats.totales.graves}</strong>Graves</div>
+      <div class="stat-box yellow"><strong>${stats.totales.moderadas}</strong>Moderadas</div>
+      <div class="stat-box green"><strong>${stats.totales.leves}</strong>Leves</div>
+    </div>
+
+    <h2>Incidencias por Tipo</h2>
+    <table>
+      <thead><tr><th>Tipo de Incidencia</th><th>Total</th></tr></thead>
+      <tbody>
+        ${stats.porTipo.map(d => `<tr><td>${d.tipo}</td><td>${d.total}</td></tr>`).join('')}
+      </tbody>
+    </table>
+
+    <h2>Incidencias por Gravedad</h2>
+    <table>
+      <thead><tr><th>Gravedad</th><th>Total</th></tr></thead>
+      <tbody>
+        ${stats.porGravedad.map(d => `<tr><td style="text-transform:capitalize">${d.gravedad}</td><td>${d.total}</td></tr>`).join('')}
+      </tbody>
+    </table>
+
+    <h2>Top 5 Estudiantes con más Incidencias</h2>
+    <table>
+      <thead><tr><th>#</th><th>Estudiante</th><th>Total Incidencias</th></tr></thead>
+      <tbody>
+        ${stats.topEstudiantes.map((d,i) => `<tr><td>#${i+1}</td><td>${d.estudiante}</td><td>${d.total}</td></tr>`).join('')}
+      </tbody>
+    </table>
+
+    <h2>Incidencias por Mes</h2>
+    <table>
+      <thead><tr><th>Mes</th><th>Total</th></tr></thead>
+      <tbody>
+        ${stats.porMes.map(d => `<tr><td>${d.nombre_mes}</td><td>${d.total}</td></tr>`).join('')}
+      </tbody>
+    </table>
+
+    <div class="footer">School Insight – Sistema de Gestión Escolar Inteligente · ${new Date().getFullYear()}</div>
+    <script>window.onload = () => window.print();</script>
+  </body></html>`);
+  win.document.close();
+}
+

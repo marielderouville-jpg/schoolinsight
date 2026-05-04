@@ -79,3 +79,11 @@ async function apiCreateUsuario(data) {
   });
   return res.json();
 }
+
+// ── ESTADISTICAS ──
+async function apiGetEstadisticas() {
+  const res = await fetch(`${API_URL}/estadisticas`, {
+    headers: { 'Authorization': `Bearer ${getToken()}` }
+  });
+  return res.json();
+}

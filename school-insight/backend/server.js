@@ -10,11 +10,13 @@ const authRoutes        = require('./routes/auth');
 const usuariosRoutes    = require('./routes/usuarios');
 const estudiantesRoutes = require('./routes/estudiantes');
 const incidenciasRoutes = require('./routes/incidencias');
+const estadisticasRoutes = require('./routes/estadisticas');
 
 app.use('/login',       authRoutes);
 app.use('/usuarios',    usuariosRoutes);
 app.use('/estudiantes', estudiantesRoutes);
 app.use('/incidencias', incidenciasRoutes);
+app.use('/estadisticas', estadisticasRoutes);
 
 app.get('/', (req, res) => {
   res.json({ mensaje: '✅ Servidor School Insight funcionando' });
