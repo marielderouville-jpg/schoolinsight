@@ -561,22 +561,30 @@ function updateIncidentTypes() {
   const sel=document.getElementById('if-type');
   if(sel) sel.innerHTML=types.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
 }
-function saveIncident() {
-  const studentId=parseInt(document.getElementById('if-student').value);
-  const typeId   =parseInt(document.getElementById('if-type').value);
-  const category =document.getElementById('if-cat').value;
-  const severity =document.getElementById('if-severity').value;
-  const description=document.getElementById('if-desc').value.trim();
-  const date     =document.getElementById('if-date').value;
-  if(!studentId||!typeId||!description||!date){showToast('Completa todos los campos','error');return;}
-  const s=DB.getById(DB.KEYS.STUDENTS,studentId);
-  const inc={id:DB.nextId(DB.KEYS.INCIDENTS),studentId,typeId,category,severity,description,date,reportedBy:currentUser.id,course:s?.course||'',section:s?.section||''};
-  DB.save(DB.KEYS.INCIDENTS,inc);
-  closeModal();
-  checkNewIncidentNotifications(inc);
-  showToast('Incidencia registrada ✓','success');
-  updateBadges();
-  renderIncidents();
+async function saveIncident() {
+  const id_estudiante = parseInt(document.getElementById('if-student').value);
+  const id_tipo       = parseInt(document.getElementById('if-type').value);
+  const gravedad      = document.getElementById('if-severity').value;
+  const descripcion   = document.getElementById('if-desc').value.trim();
+  const fecha         = document.getElementById('if-date').value;
+
+  if (!id_estudiante || !id_tipo || !descripcion || !fecha) {
+    showToast('Completa todos los campos', 'error');
+    return;
+  }
+
+  const usuario = JSON.parse(localStorage.getItem('usuario'));
+  const id_usuario = usuario?.id || null;
+
+  const res = await apiCreateIncidencia({ id_estudiante, id_usuario, id_tipo, descripcion, gravedad, fecha });
+
+  if (res.mensaje) {
+    closeModal();
+    showToast('Incidencia registrada ✓', 'success');
+    renderIncidenciasBackend();
+  } else {
+    showToast('Error: ' + (res.error || 'No se pudo guardar'), 'error');
+  }
 }
 function openIncidentDetail(id) {
   const inc=DB.getById(DB.KEYS.INCIDENTS,id);
@@ -694,7 +702,7 @@ function renderStudentReport() {
           <div class="filter-bar" style="padding:0;background:none;border:none">
             <input type="text" id="rep-student-search" placeholder="🔍 Buscar estudiante..." oninput="filterStudentReport(this.value)" style="min-width:200px"/>
           </div>
-          <button class="btn-action secondary" onclick="showToast('Exportación lista para integrar con backend PDF','success')">📄 Exportar PDF</button>
+          <button class="btn-action secondary" onclick="exportarReporteEstudiantePDF()">📄 Exportar PDF</button>
         </div>
       </div>
       <div id="rep-student-list">
@@ -792,7 +800,7 @@ function renderCourseReport() {
           <option value="all">Todos los cursos</option>
           ${courses.map(c=>`<option>${c}</option>`).join('')}
         </select>
-        <button class="btn-action secondary" onclick="showToast('Exportación lista para integrar con backend PDF','success')">📄 Exportar PDF</button>
+        <button class="btn-action secondary" onclick="exportarReporteCursoPDF()">📄 Exportar PDF</button>
       </div>
       <div id="course-report-content"></div>
     </div>`;
@@ -1084,7 +1092,7 @@ function showToast(msg,type='') {
 
   // ── INCIDENCIAS DESDE BACKEND REAL ──
 async function renderIncidenciasBackend() {
-  const container = document.getElementById('section-incidents');
+  console.log('TOKEN:', localStorage.getItem('token'));
   container.innerHTML = `<div style="padding:40px;text-align:center;color:var(--gray-500)">⏳ Cargando incidencias...</div>`;
 
   try {
@@ -1092,11 +1100,12 @@ async function renderIncidenciasBackend() {
 
     if (!Array.isArray(data) || data.length === 0) {
       container.innerHTML = `
-        <div class="empty-state">
-          <div class="es-icon">📋</div>
-          <h4>No hay incidencias registradas</h4>
-          <p>Registra la primera incidencia usando el botón de abajo.</p>
-        </div>`;
+    <div class="empty-state">
+      <div class="es-icon">📋</div>
+      <h4>No hay incidencias registradas</h4>
+      <p>Registra la primera incidencia usando el botón de abajo.</p>
+      <button class="btn-action primary" onclick="openIncidentForm()" style="margin-top:20px">+ Registrar incidencia</button>
+    </div>`;
       return;
     }
 
@@ -1197,7 +1206,6 @@ async function guardarEdicionBackend(id) {
     showToast('Error al actualizar: ' + (res.error || ''), 'error');
   }
 }
-// ── DASHBOARD CON DATOS REALES DEL BACKEND ──
 async function renderDashboardBackend() {
   const container = document.getElementById('section-dashboard');
   container.innerHTML = `<div style="padding:40px;text-align:center;color:var(--gray-500)">⏳ Cargando estadísticas...</div>`;
@@ -1206,119 +1214,123 @@ async function renderDashboardBackend() {
     const stats = await apiGetEstadisticas();
     window._lastStats = stats;
 
+    const students  = DB.get(DB.KEYS.STUDENTS);
+    const incidents = DB.get(DB.KEYS.INCIDENTS);
+    const alerts    = getRecurrenceAlerts();
+    const notifs    = getNotifications().filter(n => !n.read);
+    const hour      = new Date().getHours();
+    const greeting  = hour < 12 ? 'Buenos días' : hour < 18 ? 'Buenas tardes' : 'Buenas noches';
+
     container.innerHTML = `
       <div class="dash-welcome" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
         <div>
-          <h2>Buenos días, ${currentUser.nombre || currentUser.name} 👋</h2>
-          <p>Aquí tienes el resumen real de actividad escolar del sistema.</p>
+          <h2>${greeting}, ${currentUser.nombre || currentUser.name} 👋</h2>
+          <p>Aquí tienes el resumen de actividad escolar del sistema.</p>
         </div>
         <button class="btn-action primary" onclick="exportarReportePDF()">📄 Exportar Reporte PDF</button>
       </div>
 
+      ${notifs.length > 0 ? `
+      <div class="dash-notif-banner" onclick="showSection('notifications',document.querySelector('[onclick*=notifications]'))">
+        <span class="dnb-icon">🔔</span>
+        <span>Tienes <strong>${notifs.length} notificación${notifs.length>1?'es':''}</strong> sin leer – ${notifs[0]?.title||''}</span>
+        <span class="dnb-action">Ver →</span>
+      </div>` : ''}
+
       <div class="stats-grid">
-        <div class="stat-card blue">
-          <div class="sc-icon">📋</div>
-          <div class="sc-value">${stats.totales.total_incidencias}</div>
-          <div class="sc-label">Total Incidencias</div>
-        </div>
-        <div class="stat-card red">
-          <div class="sc-icon">🔴</div>
-          <div class="sc-value">${stats.totales.graves}</div>
-          <div class="sc-label">Incidencias Graves</div>
-        </div>
-        <div class="stat-card yellow">
-          <div class="sc-icon">🟡</div>
-          <div class="sc-value">${stats.totales.moderadas}</div>
-          <div class="sc-label">Moderadas</div>
-        </div>
-        <div class="stat-card green">
-          <div class="sc-icon">🟢</div>
-          <div class="sc-value">${stats.totales.leves}</div>
-          <div class="sc-label">Leves</div>
-        </div>
+        <div class="stat-card blue"><div class="sc-icon">👥</div><div class="sc-value">${students.length}</div><div class="sc-label">Estudiantes Registrados</div><div class="sc-trend">↑ Activos este período</div></div>
+        <div class="stat-card yellow"><div class="sc-icon">📋</div><div class="sc-value">${stats.totales.total_incidencias}</div><div class="sc-label">Total Incidencias (BD Real)</div><div class="sc-trend" style="color:var(--yellow-mid)">📊 Base de datos real</div></div>
+        <div class="stat-card red"><div class="sc-icon">⚠️</div><div class="sc-value">${stats.totales.graves}</div><div class="sc-label">Incidencias Graves</div><div class="sc-trend">Requieren atención</div></div>
+        <div class="stat-card green"><div class="sc-icon">📈</div><div class="sc-value">${alerts.length}</div><div class="sc-label">Estudiantes en Alerta</div><div class="sc-trend" style="color:var(--green)">Reincidencias detectadas</div></div>
       </div>
 
       <div class="charts-grid">
-        <div class="chart-card">
-          <h3>📊 Incidencias por Tipo</h3>
-          <div style="height:250px"><canvas id="chartTipo"></canvas></div>
-        </div>
-        <div class="chart-card">
-          <h3>🍩 Incidencias por Gravedad</h3>
-          <div style="height:250px"><canvas id="chartGravedad"></canvas></div>
-        </div>
+        <div class="chart-card"><h3>📊 Incidencias por Tipo</h3><div style="height:220px"><canvas id="chartTipo"></canvas></div></div>
+        <div class="chart-card"><h3>🍩 Incidencias por Gravedad</h3><div style="height:220px"><canvas id="chartGravedad"></canvas></div></div>
       </div>
 
       <div class="charts-grid">
-        <div class="chart-card">
-          <h3>📅 Incidencias por Mes</h3>
-          <div style="height:250px"><canvas id="chartMes"></canvas></div>
+        <div class="chart-card"><h3>📅 Incidencias por Mes</h3><div style="height:220px"><canvas id="chartMes"></canvas></div></div>
+        <div class="chart-card"><h3>🏆 Top Estudiantes con más Incidencias</h3><div style="height:220px"><canvas id="chartTop"></canvas></div></div>
+      </div>
+
+      ${alerts.length > 0 ? `
+      <div class="alerts-section">
+        <h3>🚨 Alertas de Reincidencia</h3>
+        ${alerts.slice(0,5).map(a => `
+          <div class="alert-item ${a.count >= 5 ? 'critical' : 'warning'}">
+            <div class="alert-icon">${a.count >= 5 ? '🔴' : '🟡'}</div>
+            <div class="alert-text">
+              <strong>${a.student.name} ${a.student.lastname} – ${a.student.course}° ${a.student.section}</strong>
+              <span>${a.count} incidencias registradas. ${a.count >= 5 ? 'Situación crítica – requiere intervención.' : 'Seguimiento recomendado.'}</span>
+            </div>
+            <button class="tbl-btn view" onclick="openStudentProfile(${a.student.id})">Ver</button>
+          </div>`).join('')}
+      </div>` : ''}
+
+      <div class="table-card">
+        <div class="table-header">
+          <h3>📝 Incidencias Recientes (BD Real)</h3>
+          <button class="btn-action primary" onclick="showSection('incidents',document.querySelector('[onclick*=incidents]'))">Ver todas</button>
         </div>
-        <div class="chart-card">
-          <h3>🏆 Top Estudiantes con más Incidencias</h3>
-          <div style="height:250px"><canvas id="chartTop"></canvas></div>
+        <div style="overflow-x:auto">
+        <table class="data-table">
+          <thead><tr><th>Estudiante</th><th>Tipo</th><th>Categoría</th><th>Gravedad</th><th>Fecha</th></tr></thead>
+          <tbody>
+            ${(stats.incidentesRecientes||[]).slice(0,8).map(inc => `<tr>
+              <td><div class="avatar-cell">
+                <div class="av-circle" style="background:var(--blue-main)">${inc.estudiante?inc.estudiante[0]:'?'}</div>
+                <div><div class="av-name">${inc.estudiante||'N/A'}</div></div>
+              </div></td>
+              <td>${inc.tipo||'N/A'}</td>
+              <td><span class="badge ${inc.categoria==='conductual'?'badge-blue':'badge-yellow'}">${inc.categoria||''}</span></td>
+              <td>${severityBadge(inc.gravedad)}</td>
+              <td>${formatDate(inc.fecha)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
         </div>
       </div>
     `;
 
     // Gráfica por tipo
-    new Chart(document.getElementById('chartTipo'), {
-      type: 'bar',
-      data: {
-        labels: stats.porTipo.map(d => d.tipo),
-        datasets: [{
-          data: stats.porTipo.map(d => d.total),
-          backgroundColor: ['#1565C0','#1976D2','#E53935','#F9A825','#43A047','#00ACC1','#8E24AA','#E53935'],
-          borderRadius: 6, borderWidth: 0
-        }]
-      },
-      options: { plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}, responsive:true, maintainAspectRatio:false }
-    });
+   setTimeout(() => {
+  new Chart(document.getElementById('chartTipo'), {
+    type: 'bar',
+    data: {
+      labels: stats.porTipo.map(d => d.tipo),
+      datasets: [{ data: stats.porTipo.map(d => d.total), backgroundColor: ['#1565C0','#1976D2','#E53935','#F9A825','#43A047','#00ACC1','#8E24AA','#E53935'], borderRadius: 6, borderWidth: 0 }]
+    },
+    options: { plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}, responsive:true, maintainAspectRatio:false }
+  });
 
-    // Gráfica por gravedad
-    new Chart(document.getElementById('chartGravedad'), {
-      type: 'doughnut',
-      data: {
-        labels: stats.porGravedad.map(d => d.gravedad),
-        datasets: [{
-          data: stats.porGravedad.map(d => d.total),
-          backgroundColor: ['#43A047','#F9A825','#E53935'],
-          borderWidth: 0
-        }]
-      },
-      options: { plugins:{legend:{position:'bottom'}}, responsive:true, maintainAspectRatio:false, cutout:'65%' }
-    });
+  new Chart(document.getElementById('chartGravedad'), {
+    type: 'doughnut',
+    data: {
+      labels: stats.porGravedad.map(d => d.gravedad),
+      datasets: [{ data: stats.porGravedad.map(d => d.total), backgroundColor: ['#43A047','#F9A825','#E53935'], borderWidth: 0 }]
+    },
+    options: { plugins:{legend:{position:'bottom'}}, responsive:true, maintainAspectRatio:false, cutout:'65%' }
+  });
 
-    // Gráfica por mes
-    new Chart(document.getElementById('chartMes'), {
-      type: 'line',
-      data: {
-        labels: stats.porMes.map(d => d.nombre_mes),
-        datasets: [{
-          label: 'Incidencias',
-          data: stats.porMes.map(d => d.total),
-          borderColor: '#1565C0',
-          backgroundColor: 'rgba(21,101,192,0.1)',
-          borderWidth: 2.5, fill: true, tension: 0.4, pointRadius: 4
-        }]
-      },
-      options: { plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}, responsive:true, maintainAspectRatio:false }
-    });
+  new Chart(document.getElementById('chartMes'), {
+    type: 'line',
+    data: {
+      labels: stats.porMes.map(d => d.nombre_mes),
+      datasets: [{ label:'Incidencias', data: stats.porMes.map(d => d.total), borderColor:'#1565C0', backgroundColor:'rgba(21,101,192,0.1)', borderWidth:2.5, fill:true, tension:0.4, pointRadius:4 }]
+    },
+    options: { plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}, responsive:true, maintainAspectRatio:false }
+  });
 
-    // Gráfica top estudiantes
-    new Chart(document.getElementById('chartTop'), {
-      type: 'bar',
-      data: {
-        labels: stats.topEstudiantes.map(d => d.estudiante),
-        datasets: [{
-          data: stats.topEstudiantes.map(d => d.total),
-          backgroundColor: ['#E53935','#F9A825','#1565C0','#43A047','#8E24AA'],
-          borderRadius: 6, borderWidth: 0
-        }]
-      },
-      options: { indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true}}, responsive:true, maintainAspectRatio:false }
-    });
-
+  new Chart(document.getElementById('chartTop'), {
+    type: 'bar',
+    data: {
+      labels: stats.topEstudiantes.map(d => d.estudiante),
+      datasets: [{ data: stats.topEstudiantes.map(d => d.total), backgroundColor: ['#E53935','#F9A825','#1565C0','#43A047','#8E24AA'], borderRadius:6, borderWidth:0 }]
+    },
+    options: { indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true}}, responsive:true, maintainAspectRatio:false }
+  });
+}, 100);
   } catch (err) {
     container.innerHTML = `<div class="empty-state"><div class="es-icon">❌</div><h4>Error al cargar estadísticas</h4><p>${err.message}</p></div>`;
   }
@@ -1396,6 +1408,86 @@ function exportarReportePDF() {
     <div class="footer">School Insight – Sistema de Gestión Escolar Inteligente · ${new Date().getFullYear()}</div>
     <script>window.onload = () => window.print();</script>
   </body></html>`);
+  win.document.close();
+}
+
+function exportarReporteEstudiantePDF() {
+  const win = window.open('', '_blank', 'width=900,height=700');
+  const rows = document.querySelectorAll('#rep-student-list .rep-student-row');
+  let html = `<!DOCTYPE html><html><head><title>Reporte por Estudiante</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 40px; color: #212121; }
+    h1 { color: #1565C0; border-bottom: 3px solid #1565C0; padding-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th { background: #1565C0; color: #fff; padding: 10px; text-align: left; }
+    td { padding: 9px 10px; border-bottom: 1px solid #eee; }
+    .footer { margin-top: 40px; color: #999; font-size: 12px; text-align: center; }
+  </style></head><body>
+  <h1>📊 Reporte por Estudiante – School Insight</h1>
+  <p><strong>Fecha:</strong> ${new Date().toLocaleDateString('es-DO', {day:'2-digit',month:'long',year:'numeric'})}</p>
+  <table>
+    <thead><tr><th>Estudiante</th><th>Curso</th><th>Matrícula</th><th>Incidencias</th><th>Frecuencia</th></tr></thead>
+    <tbody>`;
+
+  document.querySelectorAll('#rep-student-list .rsr-header').forEach(row => {
+    const name = row.querySelector('.av-name')?.textContent || '';
+    const sub  = row.querySelector('.av-sub')?.textContent || '';
+    const badges = row.querySelectorAll('.badge');
+    const freq = badges[0]?.textContent || '';
+    const count = badges[1]?.textContent || '';
+    html += `<tr><td>${name}</td><td>${sub}</td><td></td><td>${count}</td><td>${freq}</td></tr>`;
+  });
+
+  html += `</tbody></table>
+  <div class="footer">School Insight – Sistema de Gestión Escolar Inteligente · ${new Date().getFullYear()}</div>
+  <script>window.onload = () => window.print();</script>
+  </body></html>`;
+
+  win.document.write(html);
+  win.document.close();
+}
+
+function exportarReporteCursoPDF() {
+  const win = window.open('', '_blank', 'width=900,height=700');
+  const students  = DB.get(DB.KEYS.STUDENTS);
+  const incidents = DB.get(DB.KEYS.INCIDENTS);
+  const courses = [...new Set(students.map(s=>`${s.course}${s.section}`))].sort();
+
+  let html = `<!DOCTYPE html><html><head><title>Reporte por Curso</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 40px; color: #212121; }
+    h1 { color: #1565C0; border-bottom: 3px solid #1565C0; padding-bottom: 10px; }
+    h2 { color: #1565C0; margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th { background: #1565C0; color: #fff; padding: 10px; text-align: left; }
+    td { padding: 9px 10px; border-bottom: 1px solid #eee; }
+    .footer { margin-top: 40px; color: #999; font-size: 12px; text-align: center; }
+  </style></head><body>
+  <h1>📊 Reporte por Curso/Sección – School Insight</h1>
+  <p><strong>Fecha:</strong> ${new Date().toLocaleDateString('es-DO', {day:'2-digit',month:'long',year:'numeric'})}</p>`;
+
+  courses.forEach(cs => {
+    const courseStudents = students.filter(s=>`${s.course}${s.section}`===cs);
+    const courseInc = incidents.filter(i=>i.course===cs.slice(0,-1)&&i.section===cs.slice(-1));
+    const topStudents = courseStudents.map(s=>({
+      student:s, count:incidents.filter(i=>i.studentId===s.id).length
+    })).sort((a,b)=>b.count-a.count).filter(s=>s.count>0).slice(0,5);
+
+    html += `<h2>🏫 Curso ${cs}</h2>
+    <p>Estudiantes: ${courseStudents.length} · Incidencias: ${courseInc.length} · Graves: ${courseInc.filter(i=>i.severity==='grave').length}</p>
+    <table>
+      <thead><tr><th>#</th><th>Estudiante</th><th>Incidencias</th></tr></thead>
+      <tbody>
+        ${topStudents.map((ts,i)=>`<tr><td>#${i+1}</td><td>${ts.student.name} ${ts.student.lastname}</td><td>${ts.count}</td></tr>`).join('')}
+      </tbody>
+    </table>`;
+  });
+
+  html += `<div class="footer">School Insight · ${new Date().getFullYear()}</div>
+  <script>window.onload = () => window.print();</script>
+  </body></html>`;
+
+  win.document.write(html);
   win.document.close();
 }
 

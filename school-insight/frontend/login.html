@@ -126,7 +126,7 @@ function doLogin() {
       errEl.classList.add('hidden');
       btnTxt.textContent = '✓ Acceso concedido';
       btn.style.background = 'linear-gradient(135deg,#2E7D32,#43A047)';
-      setTimeout(() => { window.location.href = '/school-insight/frontend/dashboard.html'; }, 600);
+      setTimeout(() => { window.location.href = '/dashboard.html'; }, 600);
      
     } else {
       errEl.textContent = '⚠️ ' + (data.error || 'Usuario o contraseña incorrectos');

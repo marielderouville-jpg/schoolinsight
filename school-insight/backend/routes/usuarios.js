@@ -3,42 +3,35 @@ const router = express.Router();
 const db = require('../config/db');
 const bcrypt = require('bcryptjs');
 
-router.post('/login', (req, res) => {
-  const { correo, contrasena } = req.body;
+// POST /usuarios — Crear usuario
+router.post('/', async (req, res) => {
+  const { nombre, apellido, rol, correo, contrasena } = req.body;
 
-  console.log("LOGIN BODY:", req.body);
-
-  if (!correo || !contrasena) {
+  if (!nombre || !correo || !contrasena) {
     return res.status(400).json({ error: 'Campos requeridos' });
   }
 
-  // 🔍 SOLO buscar por correo
-  db.query('SELECT * FROM usuarios WHERE correo = ?', [correo], async (err, results) => {
+  try {
+    const hash = await bcrypt.hash(contrasena, 10); // ← hashea la contraseña
+
+    db.query(
+      'INSERT INTO usuarios (nombre, apellido, rol, correo, contrasena) VALUES (?, ?, ?, ?, ?)',
+      [nombre, apellido, rol, correo, hash],
+      (err, result) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ mensaje: '✅ Usuario creado', id: result.insertId });
+      }
+    );
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /usuarios — Listar usuarios
+router.get('/', (req, res) => {
+  db.query('SELECT id_usuario, nombre, apellido, rol, correo FROM usuarios', (err, results) => {
     if (err) return res.status(500).json({ error: err.message });
-
-    if (results.length === 0) {
-      return res.status(401).json({ error: 'Usuario no existe ❌' });
-    }
-
-    const usuario = results[0];
-
-    console.log("HASH BD:", usuario.contrasena);
-
-    // 🔐 comparar contraseña
-    const match = await bcrypt.compare(contrasena, usuario.contrasena);
-
-    if (match) {
-      res.json({
-        msg: 'Login exitoso ✅',
-        usuario: {
-          id: usuario.id_usuario,
-          nombre: usuario.nombre,
-          rol: usuario.rol
-        }
-      });
-    } else {
-      res.status(401).json({ error: 'Contraseña incorrecta ❌' });
-    }
+    res.json(results);
   });
 });
 
